@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPROUT Resource Management</title>
+    <style>
+        :root {
+            --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+            --primary: #0f172a; --accent: #2563eb; --success: #16a34a;
+            --warning: #f59e0b; --danger: #dc2626; --info: #0891b2;
+            --border: #e2e8f0; --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; font-size: 14px; }
+        /* NAV */
+        .top-nav { max-width: 1400px; margin: 0 auto 20px; background: var(--primary); color: white; padding: 16px 32px; border-radius: var(--radius); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .top-nav h1 { font-size: 1.4rem; }
+        .nav-tabs { display: flex; gap: 4px; }
+        .nav-tab { padding: 8px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; background: rgba(255,255,255,0.1); color: white; transition: 0.2s; }
+        .nav-tab:hover { background: rgba(255,255,255,0.2); }
+        .nav-tab.active { background: var(--accent); }
+        .meta { text-align: right; font-size: 0.8rem; opacity: 0.8; }
+        .meta span { display: block; }
+        /* CONTROLS */
+        .controls { max-width: 1400px; margin: 0 auto 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { padding: 8px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: var(--primary); }
+        .btn-secondary { background: var(--muted); color: white; }
+        .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        /* KPI */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+        .kpi-card { background: var(--card); padding: 16px 20px; border-radius: var(--radius); box-shadow: var(--shadow); border-top: 4px solid var(--accent); }
+        .kpi-card.success { border-color: var(--success); } .kpi-card.warning { border-color: var(--warning); }
+        .kpi-card.danger { border-color: var(--danger); } .kpi-card.info { border-color: var(--info); }
+        .kpi-label { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+        .kpi-value { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+        .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+        h2 { font-size: 1.2rem; font-weight: 700; margin: 24px 0 12px; padding-left: 8px; border-left: 4px solid var(--accent); }
+        /* SECTION */
+        .section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 16px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+        .section-title { font-weight: 700; font-size: 1.05rem; }
+        .section-stats { font-size: 0.8rem; color: var(--muted); }
+        .section-stats strong { color: var(--primary); }
+        /* TABLE */
+        .tbl-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { background: #f8fafc; padding: 10px 8px; text-align: left; font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--border); white-space: nowrap; }
+        td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:hover { background: #f8fafc; }
+        .name-col { font-weight: 600; min-width: 160px; }
+        .role-col { color: var(--muted); font-size: 0.8rem; min-width: 120px; }
+        .alloc-col { text-align: center; min-width: 60px; font-weight: 600; }
+        .proj-col { min-width: 180px; }
+        .proj-tag { display: inline-block; padding: 2px 6px; background: #e0e7ff; color: var(--accent); border-radius: 3px; font-size: 0.75rem; margin: 1px 3px 1px 0; font-weight: 500; }
+        .labamu-flag { display: inline-block; padding: 1px 5px; background: #fef3c7; color: #b45309; border-radius: 3px; font-size: 0.65rem; margin-left: 4px; font-weight: 700; border: 1px solid #fde68a; }
+        .text-danger { color: var(--danger); font-weight: 600; }
+        .text-warning { color: var(--warning); font-weight: 600; }
+        .text-success { color: var(--success); }
+        /* UTIL BAR */
+        .util-bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; display: inline-block; width: 80px; vertical-align: middle; margin-right: 8px; }
+        .util-fill { height: 100%; border-radius: 4px; }
+        .util-high { background: var(--success); } .util-med { background: var(--warning); } .util-low { background: var(--danger); }
+        /* BADGE */
+        .badge { padding: 3px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; }
+        .badge-healthy { background: #dcfce7; color: var(--success); }
+        .badge-warn { background: #ffedd5; color: #c2410c; }
+        .badge-danger { background: #fee2e2; color: var(--danger); }
+        .badge-full { background: #e0e7ff; color: var(--accent); }
+        /* MODAL */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: flex-start; padding-top: 40px; overflow-y: auto; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: white; padding: 24px; border-radius: var(--radius); max-width: 700px; width: 95%; margin-bottom: 40px; }
+        .modal-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; font-weight: 600; color: var(--muted); font-size: 0.85rem; }
+        .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); }
+        .form-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .form-check input[type="checkbox"] { width: 18px; height: 18px; }
+        /* Assignment rows */
+        .assign-row { display: grid; grid-template-columns: 2fr 1fr 30px; gap: 8px; margin-bottom: 8px; align-items: center; }
+        .assign-row input, .assign-row select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.85rem; }
+        .btn-remove-row { background: var(--danger); color: white; border: none; border-radius: 4px; cursor: pointer; width: 28px; height: 28px; font-size: 1rem; }
+        .btn-add-row { background: var(--info); color: white; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+        /* Search */
+        .search-box { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; width: 250px; }
+        .search-box:focus { outline: none; border-color: var(--accent); }
+        footer { max-width: 1400px; margin: 30px auto 0; padding-top: 16px; border-top: 1px solid var(--border); text-align: center; font-size: 0.75rem; color: var(--muted); }
+        @media print { .controls, .nav-tab, .btn-sm, .modal-overlay { display: none !important; } body { background: white; padding: 0; } .top-nav { background: #111 !important; color: white !important; } }
+        @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } .search-box { width: 100%; } }
+    </style>
+</head>
+<body>
+<div class="top-nav">
+    <div>
+        <h1>🌱 SPROUT RESOURCE MANAGEMENT</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchView('dept')">📁 Department View</button>
+            <button class="nav-tab" onclick="switchView('proj')">📂 Project View</button>
+        </div>
+    </div>
+    <div class="meta">
+        <span>📅 Last Updated: <span id="lastUpdate">-</span></span>
+        <span>💾 Auto-saved</span>
+    </div>
+</div>
+<div class="controls">
+    <button class="btn btn-primary" onclick="openModal()">➕ Add Employee</button>
+    <button class="btn btn-success" onclick="exportData()">💾 Export</button>
+    <button class="btn btn-warning" onclick="document.getElementById('importFile').click()">📁 Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+    <button class="btn btn-secondary" onclick="resetData()">🔄 Reset</button>
+    <button class="btn btn-primary" onclick="window.print()">🖨️ Print</button>
+    <input type="text" class="search-box" id="searchBox" placeholder="🔍 Search name or project..." oninput="renderAll()">
+</div>
+<main class="container">
+    <div id="kpiContainer"></div>
+    <h2 id="viewTitle">📁 Department View</h2>
+    <div id="contentArea"></div>
+</main>
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <div class="modal-title" id="modalTitle">Add Employee</div>
+        <form id="empForm" onsubmit="saveEmployee(event)">
+            <input type="hidden" id="empId">
+            <input type="hidden" id="empMode" value="add">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" id="empName" required placeholder="e.g., John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Job Position *</label>
+                    <input type="text" id="empPosition" required placeholder="e.g., Software Engineer">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Department *</label>
+                    <select id="empDept" required>
+                        <option value="">Select...</option>
+                        <option>PRODUCT</option><option>UI/UX</option><option>QA</option>
+                        <option>Tech Ops</option><option>Data Engineer</option><option>Team Lead</option>
+                        <option>Mobile Developer</option><option>Backend Engineer</option>
+                        <option>Frontend Engineer</option><option>Software Engineer</option><option>DevOps</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>LABAMU Flag</label>
+                    <div class="form-check">
+                        <input type="checkbox" id="empLabamu"> <label for="empLabamu" style="margin:0">Flag as LABAMU resource</label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Project Assignments</label>
+                <div id="assignContainer"></div>
+                <button type="button" class="btn-add-row" onclick="addAssignRow()">+ Add Project</button>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<footer>
+    <p>🌱 Sprout Resource Management System • All changes auto-saved to browser storage</p>
+</footer>
+<script>
+// ====== DATA ======
+const DEFAULT_DATA = {
+    employees: [
+        {id:1,name:"Geraldus Reynaldo Georgieno",position:"Sr Product Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:2,name:"Evelyn Santoso",position:"Jr Product Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:3,name:"Alistair Tody",position:"Business & Strategic Development Lead",dept:"PRODUCT",labamu:false,assignments:[{project:"HI-FELLA",effort:1.0}]},
+        {id:4,name:"Nathanneal Audris",position:"Project Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:5,name:"Lamhot Pardamean Siahaan",position:"Junior Technical Product",dept:"PRODUCT",labamu:false,assignments:[{project:"SMARCO",effort:1.0}]},
+        {id:6,name:"Tjiong Teguh Arianto",position:"Sr Product Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"JAPFA",effort:0.1},{project:"Labamu Singapore",effort:0.1}]},
+        {id:7,name:"Marlon P V M Keintjem",position:"VP of Product",dept:"PRODUCT",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:8,name:"Briyan Benget Alfonsius",position:"Product Manager Support",dept:"PRODUCT",labamu:false,assignments:[{project:"HI-FELLA",effort:0.95},{project:"SMARCO",effort:0.05}]},
+        {id:9,name:"Eldaa Warapsari",position:"Product Manager Officer",dept:"PRODUCT",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:10,name:"Reynaldo Damara Salim",position:"Associate Product Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"IMINI",effort:0.5},{project:"ZELDA",effort:0.5}]},
+        {id:11,name:"Shafa Matahati",position:"Jr Product Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"JAPFA",effort:0.2},{project:"QINERJA",effort:0.3}]},
+        {id:12,name:"Grisviany",position:"Product Manager",dept:"PRODUCT",labamu:false,assignments:[{project:"IMINI",effort:0.5},{project:"ZELDA",effort:0.5}]},
+        {id:13,name:"Vanessa Gunawan",position:"UI/UX Designer Lead",dept:"UI/UX",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:14,name:"Aria Dwitolio",position:"UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:15,name:"David Immanuela Kristian Putra",position:"UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:16,name:"Tirza Rapaday Resnawa",position:"Sr UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:17,name:"Moch Baiz Kamarulredzuan",position:"Jr UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"TOCO",effort:0.3},{project:"EdukasiJob",effort:0.3}]},
+        {id:18,name:"Darren Ekaseptian",position:"UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"JAPFA",effort:0.1},{project:"IMINI",effort:0.1}]},
+        {id:19,name:"Bimo Prayogo Muhammad",position:"UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"SPROUT",effort:0.1}]},
+        {id:20,name:"Glenn Vhalado Dykaputra L. Toruan",position:"UI/UX Designer",dept:"UI/UX",labamu:false,assignments:[{project:"SPECTRA",effort:1.0}]},
+        {id:21,name:"Nurita Dwihapsari",position:"QA Lead",dept:"QA",labamu:true,assignments:[{project:"TOCO",effort:0.3}]},
+        {id:22,name:"Canro Sinabutar",position:"QA Automation (Lead)",dept:"QA",labamu:true,assignments:[{project:"TOCO",effort:0.3}]},
+        {id:23,name:"Fadillah Achmad",position:"Quality Assurance (Associate)",dept:"QA",labamu:true,assignments:[{project:"TOCO",effort:0.3}]},
+        {id:24,name:"Abdul Malik Karim Amrullah",position:"QA Engineer (Associate)",dept:"QA",labamu:true,assignments:[{project:"TOCO",effort:0.3}]},
+        {id:25,name:"Raja Panusunan Irshad Rambe",position:"QA Engineer Junior",dept:"QA",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:26,name:"Muhammad Amar Mustajab",position:"QA Engineer Junior",dept:"QA",labamu:false,assignments:[{project:"QINERJA",effort:1.0}]},
+        {id:27,name:"Risca Risdiana Sarai",position:"QA Engineer Associate",dept:"QA",labamu:false,assignments:[{project:"QINERJA",effort:1.0}]},
+        {id:28,name:"Wirapa Pillay",position:"VP of Quality Assurance",dept:"QA",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:29,name:"Devi Rahmawati",position:"QA Engineer Associate",dept:"QA",labamu:false,assignments:[{project:"JAPFA",effort:0.2},{project:"ZELDA",effort:0.8}]},
+        {id:30,name:"Sangan Nathan",position:"QA Lead",dept:"QA",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:31,name:"Triisya Velly",position:"QA Engineer Associate",dept:"QA",labamu:false,assignments:[{project:"JAPFA",effort:0.2},{project:"ZELDA",effort:0.8}]},
+        {id:32,name:"Muhammad Raihan Mubaroq",position:"QA Engineer Junior",dept:"QA",labamu:false,assignments:[{project:"LABAMU SINGAPORE",effort:0.1}]},
+        {id:33,name:"Leni Hendra",position:"QA Engineer Associate",dept:"QA",labamu:false,assignments:[{project:"JAPFA",effort:0.8},{project:"QINERJA",effort:0.2}]},
+        {id:34,name:"Heri Herlambang Lumanto",position:"IT System Admin",dept:"Tech Ops",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:35,name:"Maya Andira",position:"Scrum Master",dept:"Tech Ops",labamu:true,assignments:[{project:"SPROUT",effort:0.2}]},
+        {id:36,name:"Muh Syaipullah",position:"SRE",dept:"Tech Ops",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:37,name:"R. Muhammad Firza",position:"Data Engineer",dept:"Data Engineer",labamu:false,assignments:[{project:"ZELDA",effort:1.0}]},
+        {id:38,name:"Ugan Saripudin",position:"Tech Lead",dept:"Team Lead",labamu:true,assignments:[{project:"AGENTIC AI",effort:0.3},{project:"MAC DATA FUSION",effort:0.1}]},
+        {id:39,name:"Faisal Ariyanto",position:"Team Lead",dept:"Team Lead",labamu:false,assignments:[{project:"ALODOKTER",effort:1.0}]},
+        {id:40,name:"Rizal Dian Daru Nugroho",position:"Team Lead",dept:"Team Lead",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:41,name:"Kevin Godrikus Archibald Tagading P",position:"Team Lead",dept:"Team Lead",labamu:false,assignments:[{project:"HI-FELLA",effort:1.0}]},
+        {id:42,name:"Muhammad Azki Darmawan",position:"Tech Lead",dept:"Team Lead",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:43,name:"Bagus Kurnianto",position:"Lead Mobile Developer",dept:"Mobile Developer",labamu:true,assignments:[{project:"SIXSEVEN",effort:0.3}]},
+        {id:44,name:"Valentinus Hendy Odwin Santoso",position:"Sr. Mobile Developer",dept:"Mobile Developer",labamu:true,assignments:[{project:"QINERJA",effort:0.1}]},
+        {id:45,name:"Vinita Dewi Wijaya",position:"Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:46,name:"Syahrial Danu",position:"Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:47,name:"David Santoso",position:"Mobile Developer",dept:"Mobile Developer",labamu:true,assignments:[{project:"SPROUT",effort:0.0}]},
+        {id:48,name:"Irfan Farras",position:"Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:49,name:"Efrizal Degriyanto",position:"Sr. Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:50,name:"Gilang Liberty",position:"Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"JAPFA",effort:0.1}]},
+        {id:51,name:"Sesaka Aji Nursah Bantani",position:"Jr Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"LABAMU SINGAPORE",effort:0.1},{project:"QINERJA",effort:0.3}]},
+        {id:52,name:"Jaka Hajar Wiguna",position:"Mobile Developer",dept:"Mobile Developer",labamu:false,assignments:[{project:"JAPFA",effort:0.3}]},
+        {id:53,name:"Zikry Kurniawan",position:"Sr. Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:54,name:"Oky Wiliarso",position:"Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:55,name:"Farhad Ade Rifaldi",position:"Sr. Software Engineer (Backend)",dept:"Backend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:56,name:"David Ferdinand",position:"Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:57,name:"Muhammad Haekal Luthfi Safrun",position:"Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:58,name:"Cahyo Nugroho",position:"Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:59,name:"Alda Delas",position:"Software Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"EDUKASIJOB",effort:0.5},{project:"Labamu Singapore",effort:0.1}]},
+        {id:60,name:"Bintang Muhammad Wahid",position:"Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"QINERJA",effort:0.4},{project:"SMARCO",effort:0.1}]},
+        {id:61,name:"Fakhrul Muhammad Rijal",position:"Backend Engineer",dept:"Backend Engineer",labamu:false,assignments:[{project:"JAPFA",effort:0.5}]},
+        {id:62,name:"Teddy Adji Pangestu",position:"Frontend Engineer",dept:"Frontend Engineer",labamu:true,assignments:[{project:"SPROUT",effort:0.0}]},
+        {id:63,name:"Alif Junjunan",position:"Frontend Engineer",dept:"Frontend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:64,name:"Utsman Baridhono",position:"Frontend Engineer",dept:"Frontend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:65,name:"Gaizka Valencia",position:"Jr. Software Engineer",dept:"Frontend Engineer",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:66,name:"Maxwell Gilbert Gunawan",position:"Frontend Engineer",dept:"Frontend Engineer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:67,name:"Nadhif Rafifaiz K",position:"Frontend Engineer",dept:"Frontend Engineer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:68,name:"Fian Febry Ispianto",position:"Frontend Engineer",dept:"Frontend Engineer",labamu:false,assignments:[{project:"WEB SPROUT",effort:0.6},{project:"JAPFA",effort:0.1}]},
+        {id:69,name:"Al Fatih Abdurrahman Syah",position:"Software Engineer",dept:"Software Engineer",labamu:true,assignments:[{project:"HI-FELLA",effort:0.8},{project:"AURACHECK",effort:0.2}]},
+        {id:70,name:"Mahar Prasetio",position:"Sr. Fullstack Engineer",dept:"Software Engineer",labamu:true,assignments:[{project:"IMINI",effort:1.0}]},
+        {id:71,name:"Ramadhin Zaid",position:"Fullstack Engineer",dept:"Software Engineer",labamu:true,assignments:[{project:"QINERJA",effort:0.1}]},
+        {id:72,name:"Moh Furqon",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:73,name:"Irwin Pratajaya",position:"Sr. Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"JAPFA",effort:1.0}]},
+        {id:74,name:"Muhamad Danang Priambodo",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"ZELDA",effort:1.0}]},
+        {id:75,name:"Rizky Maulita Putri",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"IMINI",effort:1.0}]},
+        {id:76,name:"Ryan Apratama",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"IMINI",effort:0.7},{project:"ZELDA",effort:0.3}]},
+        {id:77,name:"Marcellus Denta Widyapramana",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"EDUKASIJOB",effort:0.5},{project:"Labamu Singapore",effort:0.1}]},
+        {id:78,name:"Fawaz",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"ZELDA",effort:0.5}]},
+        {id:79,name:"Yusuf Farhan Abdullah",position:"Software Engineer",dept:"Software Engineer",labamu:false,assignments:[{project:"JAPFA",effort:0.5}]},
+        {id:80,name:"Farza Nurifan",position:"Sr DevOps",dept:"DevOps",labamu:false,assignments:[{project:"LABAMU",effort:1.0}]},
+        {id:81,name:"Muhamad Minardo",position:"Sr DevOps",dept:"DevOps",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]},
+        {id:82,name:"Herjuno Pangestu",position:"DevOps",dept:"DevOps",labamu:false,assignments:[{project:"TOCO",effort:1.0}]},
+        {id:83,name:"Ahmad Dhiya Ilmam Putra",position:"Jr DevOps",dept:"DevOps",labamu:false,assignments:[{project:"ALODOKTER",effort:1.0}]},
+        {id:84,name:"Harun Arasyid",position:"Sr DevOps",dept:"DevOps",labamu:false,assignments:[{project:"SPROUT",effort:1.0}]}
+    ]
+};
+let data = {};
+let currentView = 'dept'; // 'dept' or 'proj'
+let assignCounter = 0;
+// ====== INIT ======
+window.onload = function() {
+    const saved = localStorage.getItem('sproutResourceData');
+    if (saved) {
+        data = JSON.parse(saved);
+    } else {
+        data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+    renderAll();
+    updateTimestamp();
+};
+function save() {
+    localStorage.setItem('sproutResourceData', JSON.stringify(data));
+    updateTimestamp();
+}
+function updateTimestamp() {
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('id-ID');
+}
+// ====== VIEW SWITCH ======
+function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    renderAll();
+}
+// ====== HELPERS ======
+function getTotalWorkload(emp) {
+    return emp.assignments.reduce((s, a) => s + parseFloat(a.effort || 0), 0);
+}
+function getUtilClass(pct) {
+    if (pct >= 80) return 'util-high';
+    if (pct >= 60) return 'util-med';
+    return 'util-low';
+}
+function getBadgeClass(pct) {
+    if (pct >= 95) return 'badge-full';
+    if (pct >= 80) return 'badge-healthy';
+    if (pct >= 60) return 'badge-warn';
+    return 'badge-danger';
+}
+function getBadgeText(pct) {
+    if (pct >= 95) return '● Full';
+    if (pct >= 80) return '● Healthy';
+    if (pct >= 60) return '● Underutilized';
+    return '● Critical';
+}
+function getAllocClass(val) {
+    if (val >= 0.8) return 'alloc-high';
+    if (val >= 0.4) return 'alloc-med';
+    return 'alloc-low';
+}
+function getSearchTerm() {
+    return document.getElementById('searchBox').value.toLowerCase().trim();
+}
+function matchesSearch(emp, projects) {
+    const term = getSearchTerm();
+    if (!term) return true;
+    if (emp.name.toLowerCase().includes(term)) return true;
+    if (emp.dept.toLowerCase().includes(term)) return true;
+    if (emp.assignments.some(a => a.project.toLowerCase().includes(term))) return true;
+    if (projects && projects.some(p => p.toLowerCase().includes(term))) return true;
+    return false;
+}
+// ====== RENDER ======
+function renderAll() {
+    renderKPI();
+    if (currentView === 'dept') renderDeptView();
+    else renderProjView();
+}
+function renderKPI() {
+    const emps = data.employees;
+    const total = emps.length;
+    const totalFTE = emps.reduce((s, e) => s + getTotalWorkload(e), 0);
+    const zero = emps.filter(e => getTotalWorkload(e) === 0).length;
+    const under = emps.filter(e => getTotalWorkload(e) < 0.8 && getTotalWorkload(e) > 0).length;
+    const projects = [...new Set(emps.flatMap(e => e.assignments.map(a => a.project)))];
+    document.getElementById('kpiContainer').innerHTML = `
+        <div class="kpi-grid">
+            <div class="kpi-card info"><div class="kpi-label">Total Employees</div><div class="kpi-value">${total}</div><div class="kpi-sub">${projects.length} Projects tracked</div></div>
+            <div class="kpi-card success"><div class="kpi-label">Total Allocated FTE</div><div class="kpi-value">${totalFTE.toFixed(2)}</div><div class="kpi-sub">~${total > 0 ? Math.round((totalFTE/total)*100) : 0}% Avg Utilization</div></div>
+            <div class="kpi-card danger"><div class="kpi-label">Zero Allocation</div><div class="kpi-value">${zero}</div><div class="kpi-sub">No projects assigned</div></div>
+            <div class="kpi-card warning"><div class="kpi-label">Underutilized (&lt;0.8)</div><div class="kpi-value">${under}</div><div class="kpi-sub">Potential reallocation</div></div>
+        </div>`;
+}
+// ====== DEPARTMENT VIEW ======
+function renderDeptView() {
+    document.getElementById('viewTitle').textContent = '📁 Department View';
+    const term = getSearchTerm();
+    const depts = {};
+    data.employees.forEach(e => {
+        if (!depts[e.dept]) depts[e.dept] = [];
+        depts[e.dept].push(e);
+    });
+    let html = '';
+    Object.entries(depts).sort((a,b) => b[1].length - a[1].length).forEach(([dept, emps]) => {
+        const filtered = term ? emps.filter(e => matchesSearch(e)) : emps;
+        if (term && filtered.length === 0) return;
+        const totalFTE = emps.reduce((s,e) => s + getTotalWorkload(e), 0);
+        const avgUtil = emps.length > 0 ? (totalFTE / emps.length) * 100 : 0;
+        html += `<div class="section">
+            <div class="section-header">
+                <div>
+                    <span class="section-title">${dept}</span>
+                    <div class="section-stats"><strong>${emps.length}</strong> members • <strong>${totalFTE.toFixed(2)}</strong> FTE • <span class="badge ${getBadgeClass(avgUtil)}">${getBadgeText(avgUtil)}</span></div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="openModal(null,'${dept}')">+ Add</button>
+            </div>
+            <div class="tbl-wrap"><table>
+                <thead><tr><th class="name-col">Name</th><th class="role-col">Position</th><th class="alloc-col">Total</th><th class="proj-col">Projects</th><th style="width:100px">Actions</th></tr></thead>
+                <tbody>
+                    ${filtered.map(e => {
+                        const total = getTotalWorkload(e);
+                        const tClass = total === 0 ? 'text-danger' : total < 0.8 ? 'text-warning' : 'text-success';
+                        return `<tr>
+                            <td class="name-col">${e.name}${e.labamu ? '<span class="labamu-flag">⚑ LABAMU</span>' : ''}</td>
+                            <td class="role-col">${e.position}</td>
+                            <td class="alloc-col ${tClass}">${total.toFixed(2)}</td>
+                            <td class="proj-col">${e.assignments.length > 0 ? e.assignments.map(a => `<span class="proj-tag">${a.project} ${a.effort}</span>`).join('') : '<em style="color:var(--muted)">Unassigned</em>'}</td>
+                            <td>
+                                <button class="btn btn-primary btn-sm" onclick="openModal(${e.id})">✏️</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteEmp(${e.id})">🗑️</button>
+                            </td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table></div>
+        </div>`;
+    });
+    document.getElementById('contentArea').innerHTML = html || '<p style="text-align:center;color:var(--muted);padding:40px;">No results found.</p>';
+}
+// ====== PROJECT VIEW ======
+function renderProjView() {
+    document.getElementById('viewTitle').textContent = '📂 Project View';
+    const term = getSearchTerm();
+    // Group employees by project
+    const projects = {};
+    data.employees.forEach(e => {
+        e.assignments.forEach(a => {
+            if (!projects[a.project]) projects[a.project] = [];
+            if (a.effort > 0) {
+                projects[a.project].push({ ...e, effort: a.effort });
+            }
+        });
+    });
+    // Sort by FTE
+    const sorted = Object.entries(projects).sort((a,b) => {
+        const fteA = a[1].reduce((s, e) => s + e.effort, 0);
+        const fteB = b[1].reduce((s, e) => s + e.effort, 0);
+        return fteB - fteA;
+    });
+    let html = '';
+    sorted.forEach(([proj, members]) => {
+        const filtered = term ? members.filter(e => matchesSearch(e, [proj])) : members;
+        if (term && filtered.length === 0) return;
+        const totalFTE = members.reduce((s, e) => s + e.effort, 0);
+        html += `<div class="section">
+            <div class="section-header">
+                <div>
+                    <span class="section-title">${proj}</span>
+                    <div class="section-stats"><strong>${members.length}</strong> Resources • <strong>${totalFTE.toFixed(2)}</strong> FTE</div>
+                </div>
+            </div>
+            <div class="tbl-wrap"><table>
+                <thead><tr><th class="name-col">Name</th><th class="role-col">Dept / Role</th><th class="alloc-col">Effort</th></tr></thead>
+                <tbody>
+                    ${filtered.map(e => `<tr>
+                        <td class="name-col">${e.name}${e.labamu ? '<span class="labamu-flag">⚑ LABAMU</span>' : ''}</td>
+                        <td class="role-col">${e.dept} - ${e.position}</td>
+                        <td class="alloc-col ${getAllocClass(e.effort)}">${e.effort.toFixed(2)}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table></div>
+        </div>`;
+    });
+    document.getElementById('contentArea').innerHTML = html || '<p style="text-align:center;color:var(--muted);padding:40px;">No results found.</p>';
+}
+// ====== MODAL ======
+function openModal(empId, preDept) {
+    const overlay = document.getElementById('modalOverlay');
+    const form = document.getElementById('empForm');
+    const container = document.getElementById('assignContainer');
+    if (empId) {
+        // Edit mode
+        const emp = data.employees.find(e => e.id === empId);
+        if (!emp) return;
+        document.getElementById('modalTitle').textContent = 'Edit Employee';
+        document.getElementById('empMode').value = 'edit';
+        document.getElementById('empId').value = emp.id;
+        document.getElementById('empName').value = emp.name;
+        document.getElementById('empPosition').value = emp.position;
+        document.getElementById('empDept').value = emp.dept;
+        document.getElementById('empLabamu').checked = emp.labamu;
+        container.innerHTML = '';
+        assignCounter = 0;
+        emp.assignments.forEach(a => {
+            addAssignRow(a.project, a.effort);
+        });
+        if (emp.assignments.length === 0) addAssignRow();
+    } else {
+        // Add mode
+        document.getElementById('modalTitle').textContent = 'Add Employee';
+        document.getElementById('empMode').value = 'add';
+        document.getElementById('empId').value = '';
+        form.reset();
+        container.innerHTML = '';
+        assignCounter = 0;
+        addAssignRow();
+        if (preDept) document.getElementById('empDept').value = preDept;
+    }
+    overlay.classList.add('show');
+}
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+}
+function addAssignRow(project, effort) {
+    const container = document.getElementById('assignContainer');
+    const idx = assignCounter++;
+    const row = document.createElement('div');
+    row.className = 'assign-row';
+    row.id = `assign-${idx}`;
+    row.innerHTML = `
+        <input type="text" placeholder="Project name" value="${project || ''}" class="assign-project">
+        <input type="number" step="0.1" min="0" max="1" placeholder="0.0 - 1.0" value="${effort || ''}" class="assign-effort">
+        <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()">×</button>
+    `;
+    container.appendChild(row);
+}
+function saveEmployee(e) {
+    e.preventDefault();
+    const mode = document.getElementById('empMode').value;
+    const name = document.getElementById('empName').value.trim();
+    const position = document.getElementById('empPosition').value.trim();
+    const dept = document.getElementById('empDept').value;
+    const labamu = document.getElementById('empLabamu').checked;
+    // Collect assignments
+    const assignments = [];
+    document.querySelectorAll('.assign-row').forEach(row => {
+        const proj = row.querySelector('.assign-project').value.trim();
+        const effort = parseFloat(row.querySelector('.assign-effort').value) || 0;
+        if (proj && effort > 0) {
+            assignments.push({ project: proj, effort: effort });
+        }
+    });
+    if (mode === 'add') {
+        const newId = Date.now() + Math.random();
+        data.employees.push({ id: newId, name, position, dept, labamu, assignments });
+    } else {
+        const id = parseFloat(document.getElementById('empId').value);
+        const emp = data.employees.find(e => e.id === id);
+        if (emp) {
+            emp.name = name;
+            emp.position = position;
+            emp.dept = dept;
+            emp.labamu = labamu;
+            emp.assignments = assignments;
+        }
+    }
+    closeModal();
+    save();
+    renderAll();
+}
+function deleteEmp(id) {
+    if (confirm('Delete this employee? This cannot be undone.')) {
+        data.employees = data.employees.filter(e => e.id !== id);
+        save();
+        renderAll();
+    }
+}
+// ====== IMPORT / EXPORT ======
+function exportData() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sprout-resource-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+function importData(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const imported = JSON.parse(e.target.result);
+            if (imported.employees) {
+                data = imported;
+                save();
+                renderAll();
+                alert('✅ Data imported successfully!');
+            } else {
+                alert('❌ Invalid file format.');
+            }
+        } catch (err) {
+            alert('❌ Error: ' + err.message);
+        }
+    };
+    reader.readAsText(file);
+    input.value = '';
+}
+function resetData() {
+    if (confirm('⚠️ Reset to default data? All changes will be lost!')) {
+        data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        save();
+        renderAll();
+    }
+}
+// Close modal on outside click
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
